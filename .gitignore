@@ -9,3 +9,5 @@ coverage/
 .env.*.local
 .DS_Store
 *.log
+.vscode
+.env.example

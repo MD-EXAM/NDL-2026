@@ -7,10 +7,10 @@ import { InventionErrorBoundary } from "./error-boundary";
 
 const inventionComponents = {
   "time-machine": dynamic(inventionLoaders["time-machine"], {
-    loading: () => <div className="panel p-8 text-slate-300">Chargement de l'invention…</div>,
+    loading: () => <div className="panel p-8 text-slate-300">Chargement de l&apos;invention…</div>,
   }),
   "flying-car": dynamic(inventionLoaders["flying-car"], {
-    loading: () => <div className="panel p-8 text-slate-300">Chargement de l'invention…</div>,
+    loading: () => <div className="panel p-8 text-slate-300">Chargement de l&apos;invention…</div>,
   }),
 };
 
@@ -23,7 +23,7 @@ export function InventionRenderer({ slug }: Props) {
   );
 
   if (!Component) {
-    return <div className="panel p-8">Le module de cette invention n'est pas encore raccordé.</div>;
+    return <div className="panel p-8">Le module de cette invention n&apos;est pas encore raccordé.</div>;
   }
 
   return (

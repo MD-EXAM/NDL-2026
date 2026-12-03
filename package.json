@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "prebuild": "node -e \"const fs=require('node:fs'); console.log('PLATFORM:',process.platform,process.arch); console.log('NPM OMIT:',process.env.npm_config_omit); console.log('NPM PRODUCTION:',process.env.npm_config_production); console.log('OXIDE PACKAGES:',fs.readdirSync('node_modules/@tailwindcss').filter(x=>x.includes('oxide'))); try { require('@tailwindcss/oxide'); console.log('OXIDE LOAD: OK') } catch(e) { console.error('OXIDE LOAD: FAILED',e); process.exit(1) }\"",
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",

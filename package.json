@@ -34,5 +34,8 @@
   "overrides": {
     "magic-string": "0.30.21",
     "postcss": "^8.5.34"
+  },
+  "optionalDependencies": {
+    "@tailwindcss/oxide-linux-x64-gnu": "4.3.5"
   }
 }

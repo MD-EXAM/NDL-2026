@@ -41,7 +41,7 @@ export default function MuseumSceneCanvas() {
         <Sparkles count={65} scale={5} size={2} speed={0.25} color="#b8fff0" />
         <OrbitControls enablePan={false} minDistance={3.5} maxDistance={6} />
       </Canvas>
-      <div className="pointer-events-none absolute bottom-4 left-5 text-xs text-slate-400">Glisser pour observer l'artefact</div>
+      <div className="pointer-events-none absolute bottom-4 left-5 text-xs text-slate-400">Glisser pour observer l&apos;artefact</div>
     </div>
   );
 }

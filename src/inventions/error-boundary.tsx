@@ -22,7 +22,7 @@ export class InventionErrorBoundary extends Component<Props, State> {
         <div className="rounded-xl border border-amber-300/20 bg-amber-200/5 p-6">
           <p className="font-semibold text-amber-100">Cette invention rencontre un problème.</p>
           <p className="mt-2 text-sm text-slate-300">
-            L'équipe peut continuer à explorer le reste du musée. Réessayez plus tard ou signalez le problème.
+            L&apos;équipe peut continuer à explorer le reste du musée. Réessayez plus tard ou signalez le problème.
           </p>
           <button
             className="button-secondary mt-4"

@@ -365,3 +365,5 @@ function createStoneVault(start,end,spring) {
     [crossingY-radius,crossingY+radius].map(y=>({x,y})));
   return {draw, ribCenters, entranceColumns, drawFixtures, ivySheet};
 }
+
+window.createStoneVault = createStoneVault;

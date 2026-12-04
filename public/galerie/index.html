@@ -1,0 +1,1191 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Musée Pau'liakov</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#141615;color:#f6eee1;font:1rem system-ui,sans-serif}
+main{width:min(1120px,100%);margin:auto;padding:clamp(16px,4vw,48px)}
+header{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+h1,h2{font-family:Georgia,serif;font-weight:400;margin:0}
+h1{font-size:clamp(2rem,5vw,4rem);line-height:1}
+#position{margin:0;color:#d9bd9a}
+.stage{position:relative;isolation:isolate;overflow:hidden;height:clamp(330px,58vh,620px);border:1px solid #554b40;background:#685043;border-radius:8px}
+#close-focus{position:absolute;bottom:10px;left:12px;padding:8px 14px;border:1px solid #a48b72;border-radius:5px;background:#211c18ed;color:#fff4e5;cursor:pointer}
+.stage.is-focused .look-controls{display:none}
+.room{position:absolute;inset:0;overflow:hidden}
+#view{width:100%;height:100%;display:block}
+.exhibit-model{position:absolute;border:0;pointer-events:none;background:transparent;opacity:0}
+#barriers{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;image-rendering:pixelated}
+#objects,.look-controls{position:absolute;inset:0;pointer-events:none}
+.exhibit{position:absolute;display:grid;justify-items:center;transform:translate(-50%,-100%);background:none;border:0;padding:0;cursor:zoom-in;pointer-events:auto}
+canvas{display:block;width:100%;height:auto}
+.exhibit img{width:100%;height:auto;max-height:var(--art-height);object-fit:contain;object-position:center bottom}
+.card img{display:block;width:100%;height:min(32vh,260px);object-fit:contain;margin:8px auto 16px}
+.card [hidden]{display:none}
+.exhibit img,.exhibit canvas{filter:drop-shadow(5px 7px 5px #21171180)}
+.plinth{width:66%;height:clamp(20px,4vh,40px);margin-top:-2%;border-top:4px solid #dfc7ab;background:linear-gradient(100deg,#b99a7c,#ead0ac 60%,#ae896d);box-shadow:8px 8px 12px #2b1d1885;display:grid;place-items:center}
+.distant .plinth{height:clamp(2px,.4em,8px);border-top-width:1px}
+.exhibit.on-pedestal{height:var(--stand-height);background:bottom center/100% 100% no-repeat url("decor/socle-carre-ardoise.png")}
+.exhibit.on-pedestal img{position:absolute;left:49%;bottom:89.5%;transform:translateX(-50%);width:var(--item-width);height:var(--item-height);max-height:none;image-rendering:pixelated;filter:drop-shadow(1px 2px 1px #21171155)}
+.distant .chip{display:none}
+.chip{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#221c18;color:white;line-height:1}
+
+.look-controls button{pointer-events:auto;position:absolute;color:#fff4e5;background:#211c18dc;border:1px solid #a48b72;border-radius:5px;padding:8px;cursor:pointer}
+[data-look=left]{left:8px;top:50%}
+[data-look=right]{right:8px;top:50%}
+
+[data-look=back]{bottom:8px;left:50%;transform:translateX(-50%)}
+.visitor{display:grid;grid-template-columns:1fr minmax(145px,205px);gap:16px;align-items:start}
+.map{background:#242521;border:1px solid #554b40;border-radius:8px;padding:8px;margin-top:16px}
+.map-frame{position:relative}
+.map-point{position:absolute;width:30px;height:30px;transform:translate(-50%,-50%);background:transparent;border:0;border-radius:50%;cursor:pointer;color:transparent;padding:0}
+.map-point::before{content:"";display:block;width:13px;height:9px;margin:auto;background:#88acff;border:2px solid #d5e4ff;border-radius:50%;box-shadow:0 3px #384979}
+.map-point[aria-current="location"]::before{background:#ffdf91;border-color:#fff1c8}
+.floor-point{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;cursor:pointer;background:transparent;border:0;padding:0;width:max(44px,var(--disc-width));height:max(44px,var(--disc-height));display:grid;place-items:center}
+.floor-point::before{content:"";width:var(--disc-width);height:var(--disc-height);border-radius:50%;background:rgb(255 255 255 / 45%);pointer-events:none}
+.floor-point:hover::before,.floor-point:focus-visible::before{background:rgb(255 255 255 / 72%)}
+.exhibit.on-floor{isolation:isolate;aspect-ratio:647/640}
+.exhibit.on-floor::before,.exhibit.on-floor::after{content:"";position:absolute;pointer-events:none;z-index:-1}
+.exhibit.on-floor::before{left:6%;top:81%;width:92%;height:19%;transform:rotate(-14deg);background:radial-gradient(ellipse,#281c17a8 0%,#281c1760 42%,transparent 73%)}
+.exhibit.on-floor::after{inset:0 -1% -4%;background:radial-gradient(ellipse 11% 3% at 18% 95%,#211815bc,transparent),radial-gradient(ellipse 10% 3% at 82% 79%,#211815ad,transparent)}
+.exhibit.on-floor img{position:relative;width:100%;height:100%;max-height:none;filter:none}
+.map-point:hover{outline:2px solid #fff0c2}
+.map-point[aria-current="location"]{cursor:default}
+.map p{margin:0 0 3px;color:#d9bd9a;text-align:center}
+@media(max-width:520px){.visitor{grid-template-columns:1fr}.map{width:160px;margin-top:0}
+.look-controls button{font-size:.875rem}}button{font:inherit}
+button:focus-visible{outline:3px solid #ffd7a3;outline-offset:4px}
+nav{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+nav button,.close{cursor:pointer;background:#272724;color:#f6eee1;border:1px solid #716455;border-radius:5px;padding:10px 16px}
+nav button:hover,.close:hover{background:#494136}
+.hint{color:#d9c9b8;margin:14px 0 0}
+dialog{padding:0;border:1px solid #716455;border-radius:10px;width:min(460px,calc(100% - 32px));max-height:calc(100% - 32px);background:#f3e7d5;color:#28211b}
+dialog::backdrop{background:#100d0bbb}
+.card{padding:22px}
+.card canvas{width:min(260px,100%);margin:0 auto 10px}
+.card h2{font-size:2rem}
+.card p{line-height:1.5}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+
+main{width:100%;padding:0 0 28px}
+.stage{border-inline:0;border-radius:0}
+.visitor{padding-inline:clamp(8px,1.4vw,24px)}
+.stage{height:max(180px,calc(var(--visit-height,100dvh) - 48px))}
+#position{position:absolute;z-index:2;top:10px;left:10px;pointer-events:none;background:#211c18cf;color:#fff4e5;border-radius:4px;padding:4px 8px;font-size:.8rem}
+.visitor{display:block}
+#plan-title{height:48px;display:grid;place-items:center;font-size:1.35rem}
+.plan-content{display:flex;align-items:center;justify-content:center;gap:clamp(16px,4vw,60px);margin:10px auto 0;max-width:760px}
+.plan-content>div:first-child{max-width:360px;order:1}
+.map{flex:none;width:min(280px,90%);margin:0}
+@media(max-width:620px){.plan-content{flex-direction:column}.plan-content>div:first-child{width:100%}}
+#loading{position:absolute;inset:0;z-index:10;display:grid;place-content:center;justify-items:center;gap:14px;background:#17191c;color:#f6eee1}
+#loading[hidden]{display:none}
+#loading progress{width:min(230px,70vw);accent-color:#d6ae69}
+</style>
+</head>
+<body>
+<main>
+<section class="stage" aria-label="Salle d’exposition">
+<div id="loading" role="status"><h2>Ouverture du musée</h2><progress aria-label="Œuvres préparées"></progress><span>Préparation des œuvres…</span></div>
+<p id="position" aria-live="polite"></p>
+<div class="room" id="room">
+<canvas id="view" aria-hidden="true"></canvas>
+<div id="objects"></div><canvas id="barriers" aria-hidden="true"></canvas>
+</div>
+<button id="close-focus" type="button" hidden>Retour à la visite</button>
+<div class="look-controls" aria-label="Orientation du regard">
+
+<button type="button" data-look="left">Gauche</button>
+<button type="button" data-look="right">Droite</button>
+<button type="button" data-look="back">Demi-tour</button>
+</div>
+</section>
+<section class="visitor" aria-labelledby="plan-title">
+<h2 id="plan-title">Plan de la visite</h2>
+<div class="plan-content">
+<div>
+<nav id="directions" aria-label="Déplacements"></nav>
+<p class="hint">Pour regarder autour de vous, effleurez le bord gauche ou droit pour tourner vers le pan voisin. Le bord inférieur fait demi-tour. Un second demi-tour ramène à la vue précédente. Sélectionnez un objet pour l’examiner.</p>
+</div>
+<div class="map"><div class="map-frame"><canvas id="map" width="247" height="250" aria-hidden="true"></canvas><div id="map-points" role="group" aria-label="Points de déplacement sur le plan"></div></div></div>
+</div>
+</section>
+</main>
+<dialog id="detail" aria-labelledby="name">
+<div class="card">
+<button class="close" id="close" type="button" autofocus>Fermer</button>
+<img id="zoom-image" alt="" hidden>
+<canvas id="zoom" width="360" height="270" aria-hidden="true"></canvas>
+<h2 id="name"></h2><p id="description"></p>
+</div>
+</dialog>
+<script src="voute.js"></script>
+<script>
+const stations = {
+  entree: {label:'Entrée', x:275, y:426, exits:['couloir']},
+  couloir: {label:'Couloir', x:275, y:327, exits:['centre','entree']},
+  centre: {label:'Carrefour', x:275, y:220, exits:['gauche','rotonde','droite','couloir']},
+  gauche: {label:'Aile gauche', x:157, y:220, exits:['centre']},
+  droite: {label:'Aile droite', x:393, y:220, exits:['centre']},
+  rotonde: {label:'Rotonde', x:275, y:128, exits:['centre']}
+};
+const exhibits = [
+  {"x":275,"y":75,"title":"TMAX","image":"objets/Tmax.webp","onFloor":true,"size":46,"description":"Le maxi-scooter rouge occupe le centre de la rotonde. Son carénage anguleux et ses deux roues se découpent de profil."},
+  {"x":152,"y":158,"title":"AirPods","image":"objets/airpods.webp","size":13,"description":"Deux écouteurs blancs accompagnent leur boîtier de recharge ouvert."},
+  {"x":113,"y":194,"title":"Machine à sous","viewer":"/galerie/casino20","model":"machine_a_sous_3d.glb","image":"objets/casino20.webp","size":20,"description":"Trois symboles identiques apparaissent sur les rouleaux de cette borne à levier."},
+  {"x":113,"y":220,"title":"Sabots de course","viewer":"/galerie/chaussure","model":"chaussure-mcqueen-3d.glb","image":"objets/chaussure.webp","size":18,"description":"Ces sabots rouges portent des yeux, un éclair et le numéro 95."},
+  {"x":113,"y":246,"title":"Désassembleur","viewer":"/galerie/desassembleur","model":"desassembleur-3d.glb","image":"objets/desassembleur.webp","size":21,"description":"Un outil imaginaire dont le noyau turquoise contraste avec les pinces orange."},
+  {"x":152,"y":282,"title":"Île offshore","viewer":"/galerie/offshore","model":"offshore-3d.glb","image":"objets/offshore.webp","size":19,"description":"Un coffre-fort et un palmier se partagent un minuscule îlot."},
+  {"x":398,"y":158,"title":"Coca-Cola Zero","viewer":"/galerie/coca","model":"coca-zero-3d.glb","image":"objets/coca.webp","size":15,"description":"Une bouteille de verre sombre avec une étiquette noire et rouge."},
+  {"x":437,"y":194,"title":"Plateau KFC","viewer":"/galerie/kfc","model":"kfc-3d.glb","image":"objets/kfc.webp","size":18,"description":"Un seau de poulet et sa sauce sont présentés sur un plateau."},
+  {"x":437,"y":220,"title":"Menu McFirst","viewer":"/galerie/mcfirst","model":"mcfirst-3d.glb","image":"objets/mcfirst.webp","size":20,"description":"Le plateau réunit un burger, des frites et une boisson."},
+  {"x":437,"y":246,"title":"Pancréas","viewer":"/galerie/pancreas","model":"pancreas-3d.glb","image":"objets/pancreas.webp","size":16,"description":"Une illustration du pancréas aux contours orangés et aux détails bleus."},
+  {"x":398,"y":282,"title":"Puff","image":"objets/puff.webp","size":13,"description":"Un petit appareil violet avec un embout sombre et un motif turquoise."}
+];
+
+// Les deux ailes sont des rectangles de 96 par 150. Les passages font 60 de large.
+const radius=55;
+const openingAngle=Math.acos(30/radius);
+const arcStart=Math.PI-openingAngle;
+const arcEnd=2*Math.PI+openingAngle;
+const rotundaArc=Array.from({length:65},(_,i)=>{
+  const angle=arcStart+(arcEnd-arcStart)*i/64;
+  return [275+radius*Math.cos(angle),75+radius*Math.sin(angle)];
+});
+const outline=[
+  [245,440],[245,250],[200,250],[200,295],[104,295],[104,145],[200,145],[200,190],
+  [245,190],...rotundaArc,[305,190],[350,190],[350,145],[446,145],[446,295],
+  [350,295],[350,250],[305,250],[305,440]
+];
+const walls = outline.map((point,index) => [point,outline[(index+1)%outline.length]]);
+for (const exhibit of exhibits) {
+  let nearest = Infinity;
+  for (const [id,station] of Object.entries(stations)) {
+    const distance = Math.hypot(station.x-exhibit.x,station.y-exhibit.y);
+    if (distance < nearest) {
+      nearest = distance;
+      exhibit.station = id;
+    }
+  }
+}
+const headings = {front:-Math.PI/2,right:0,back:Math.PI/2,left:Math.PI};
+const labels = {front:'Devant',left:'À gauche',right:'À droite',back:'Derrière'};
+const room = document.querySelector('#room');
+const stage = document.querySelector('.stage');
+const view = document.querySelector('#view');
+const objects = document.querySelector('#objects');
+const directions = document.querySelector('#directions');
+const detail = document.querySelector('#detail');
+const motion = matchMedia('(prefers-reduced-motion: reduce)');
+let current = 'entree';
+let heading = 'front';
+const panOrder = ['front','right','back','left'];
+function viewAngle(pan = heading) {
+  const wingViews = {
+    gauche: {front:'left', right:'front', left:'back', back:'right'},
+    droite: {front:'right', right:'back', left:'front', back:'left'}
+  };
+  if (wingViews[current]) return headings[wingViews[current][pan]];
+  return headings[pan];
+}
+let turnFrame = 0;
+let turnAngle = null;
+let lookDip = 0;
+function displayedAngle() {
+  return camera?.angle ?? turnAngle ?? viewAngle();
+}
+let inspected;
+let focusedExhibit=null;
+let focusProgress=0;
+let focusFrame=0;
+let focusStartAngle=0;
+const closeFocus=document.querySelector('#close-focus');
+function focusCamera(){
+  const station=stations[current], exhibit=focusedExhibit;
+  const dx=exhibit.x-station.x,dy=exhibit.y-station.y;
+  const angle=Math.abs(dx)>Math.abs(dy) ? Math.atan2(0,dx) : Math.atan2(dy,0);
+  const forwardX=Math.cos(angle),forwardY=Math.sin(angle);
+  const depth=Math.max(19,28*room.clientHeight/Math.max(1,room.clientWidth));
+  // Garder le centre du plateau aux trois quarts de la hauteur, même en portrait.
+  const targetDip=.46+.68*(33-.895*24)/depth-.75;
+  const lateral=depth*.23/.44; // Le plateau se projette à 27 % de la largeur.
+  const targetX=exhibit.x-depth*forwardX-lateral*forwardY;
+  const targetY=exhibit.y-depth*forwardY+lateral*forwardX;
+  const arc=Math.atan2(Math.sin(angle-focusStartAngle),Math.cos(angle-focusStartAngle));
+  return {x:station.x+(targetX-station.x)*focusProgress,
+    y:station.y+(targetY-station.y)*focusProgress,angle:focusStartAngle+arc*focusProgress,
+    dip:targetDip*focusProgress};
+}
+function animateFocus(target){
+  cancelAnimationFrame(focusFrame);
+  const initial=focusProgress, started=performance.now();
+  function frame(now){
+    const t=motion.matches ? 1 : Math.min(1,(now-started)/560);
+    focusProgress=initial+(target-initial)*t*t*(3-2*t);
+    if(t===1 && target===0){
+      const label='Examiner '+focusedExhibit.title;
+      endFocus();
+      render();
+      [...objects.children].find(el=>el.getAttribute('aria-label')===label)?.focus({preventScroll:true});
+      return;
+    }
+    render();
+    if(t<1)focusFrame=requestAnimationFrame(frame);
+  }
+  frame(started);
+}
+const modelFrames=new Map();
+function frameFor(exhibit){
+  let frame=modelFrames.get(exhibit);
+  if(!frame){
+    frame=document.createElement('iframe');
+    frame.className='exhibit-model';
+    frame.title=exhibit.title+' en 3D';
+    frame.tabIndex=-1;
+    frame.src=exhibit.viewer;
+    frame.style.cssText='left:-1000px;width:384px;height:384px;transform-origin:top left';
+    room.insertBefore(frame,document.querySelector('#barriers'));
+    modelFrames.set(exhibit,frame);
+  }
+  return frame;
+}
+const unavailableModels=new Set();
+let preparing=true;
+async function prepareVisit(){
+  const queue=exhibits.filter(item=>item.viewer);
+  const total=queue.length;
+  const overlay=document.querySelector('#loading');
+  const progress=overlay.querySelector('progress');
+  const caption=overlay.querySelector('span');
+  progress.max=total;
+  progress.value=0;
+  document.querySelector('.visitor').inert=true;
+  const pending=new Map();
+  function receive(event){
+    if(event.origin!==location.origin)return;
+    if(event.data==='exhibit-ready' || event.data==='exhibit-error')
+      pending.get(event.source)?.(event.data==='exhibit-ready');
+  }
+  window.addEventListener('message',receive);
+  async function worker(){
+    while(queue.length){
+      const exhibit=queue.shift();
+      const frame=frameFor(exhibit);
+      const source=frame.contentWindow;
+      const ok=await new Promise(resolve=>{
+        const timeout=setTimeout(()=>resolve(false),90000);
+        pending.set(source,result=>{clearTimeout(timeout);resolve(result)});
+      });
+      pending.delete(source);
+      if(!ok){unavailableModels.add(exhibit);frame.remove();modelFrames.delete(exhibit)}
+      progress.value++;
+      caption.textContent=progress.value+' / '+total+' œuvres préparées';
+    }
+  }
+  await Promise.all([worker(),worker()]);
+  window.removeEventListener('message',receive);
+  preparing=false;
+  render();
+  overlay.hidden=true;
+  document.querySelector('.visitor').inert=false;
+}
+function endFocus(){
+  cancelAnimationFrame(focusFrame);
+  focusedExhibit=null;
+  focusProgress=0;
+  camera=null;
+  closeFocus.hidden=true;
+  stage.classList.remove('is-focused');
+}
+closeFocus.addEventListener('click',()=>animateFocus(0));
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape' && focusedExhibit)animateFocus(0);
+});
+let camera = null;
+let walking = false;
+let destination = null;
+const mapButtons = new Map();
+function draw(canvas, art) {
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0,0,360,270);
+  function shape(color, path) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    path();
+    ctx.fill();
+  }
+  function gradient(stops) {
+    const result = ctx.createLinearGradient(94,90,265,190);
+    stops.forEach(([at,color]) => result.addColorStop(at,color));
+    return result;
+  }
+  if (art === 'vase') {
+    shape(gradient([[0,'#5c281c'],[.38,'#db9363'],[.62,'#be663d'],[1,'#482218']]), () => {
+      ctx.moveTo(132,45); ctx.bezierCurveTo(143,102,85,101,93,174);
+      ctx.bezierCurveTo(97,208,122,230,139,249); ctx.quadraticCurveTo(180,261,221,249);
+      ctx.bezierCurveTo(270,201,281,163,252,117); ctx.quadraticCurveTo(216,79,228,45);
+    });
+    ctx.save(); ctx.clip();
+    ctx.strokeStyle = '#572d2445'; ctx.lineWidth = 2;
+    for(let y=90;y<253;y+=10){
+      ctx.beginPath(); ctx.moveTo(88,y); ctx.quadraticCurveTo(180,y+24,272,y); ctx.stroke();
+    }
+    ctx.restore();
+    shape('#ce845c', () => ctx.ellipse(180,45,48,13,0,0,Math.PI*2));
+    shape('#593024', () => ctx.ellipse(180,45,39,7,0,0,Math.PI*2));
+  }
+  if (art === 'sphere') {
+    const light = ctx.createRadialGradient(151,104,10,180,158,100);
+    light.addColorStop(0,'#e1e7bf'); light.addColorStop(.52,'#82977a'); light.addColorStop(1,'#283f39');
+    shape(light, () => ctx.arc(180,156,95,0,Math.PI*2));
+    ctx.save(); ctx.clip(); ctx.rotate(-.27);
+    for(let y=112;y<290;y+=20){
+      ctx.strokeStyle = y%3 ? '#293e4460' : '#e5d7a985'; ctx.lineWidth=7;
+      ctx.beginPath(); ctx.moveTo(12,y); ctx.bezierCurveTo(110,y+28,186,y-15,280,y+23); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  if (art === 'prisme') {
+    const face = (color,points) => shape(color, () => points.forEach(([x,y],i) => i ? ctx.lineTo(x,y) : ctx.moveTo(x,y)));
+    face('#f4bd63',[[175,17],[99,115],[153,151]]);
+    face('#cf7435',[[175,17],[153,151],[254,120]]);
+    face('#a34828',[[99,115],[153,151],[176,249],[111,205]]);
+    face('#ed9950',[[153,151],[254,120],[235,216],[176,249]]);
+    face('#713421',[[175,17],[254,120],[238,94]]);
+  }
+  if (art === 'anneau') {
+    ctx.save();ctx.translate(180,139);ctx.rotate(-.38);
+    ctx.scale(.77,1);
+    ctx.lineWidth=33;ctx.strokeStyle='#46281e';
+    ctx.beginPath();ctx.arc(11,7,91,0,Math.PI*2);ctx.stroke();
+    const metal=ctx.createLinearGradient(-90,-100,95,109);
+    [[0,'#77402b'],[.25,'#ffc586'],[.49,'#985633'],[.76,'#dab083'],[1,'#4e291e']].forEach(([at,color])=>metal.addColorStop(at,color));
+    ctx.strokeStyle=metal;ctx.beginPath();ctx.arc(0,0,91,0,Math.PI*2);ctx.stroke();ctx.restore();
+    shape('#6d4937',()=>ctx.rect(146,245,68,10));
+  }
+}
+
+let wallRun=0;
+const arcSegments = new Map(rotundaArc.slice(0,-1).map((point,index)=>[point,index]));
+const wallFaces = walls.map(([start,[bx,by]]) => {
+  const [ax,ay]=start;
+  const sx=bx-ax, sy=by-ay;
+  const length=Math.hypot(sx,sy);
+  const offset=wallRun;
+  wallRun+=length;
+  // Seuls quelques pans assez longs reçoivent du feuillage.
+  const wallIvy=[
+    [245,440,0,64,23,16,2],[305,250,1,69,18,16,5],
+    [104,295,3,91,27,17,4],[350,145,2,62,15,12,1],
+    [446,145,0,32,22,14,7]
+  ].find(([x,y])=>x===ax && y===ay);
+  const ivy=wallIvy && {sprite:wallIvy[2],start:wallIvy[3],width:wallIvy[4],height:wallIvy[5],drop:wallIvy[6]};
+  return {ax,ay,sx,sy,offset,length,ivy,arcIndex:arcSegments.get(start),light:1+(sy*.16-sx*.10)/length};
+});
+
+function wallDistance(x,y,dx,dy,hit) {
+  let nearest = Infinity;
+  for (const face of wallFaces) {
+    const {ax,ay,sx,sy} = face;
+    const determinant = dx*sy-dy*sx;
+    if (Math.abs(determinant)<1e-8) continue;
+    const distance = ((ax-x)*sy-(ay-y)*sx)/determinant;
+    const fraction = ((ax-x)*dy-(ay-y)*dx)/determinant;
+    if (distance>0 && distance<nearest && fraction>=0 && fraction<=1) {
+      nearest=distance;
+      if (hit) hit.face=face;
+    }
+  }
+  return nearest;
+}
+
+function renderMap(station) {
+  const map = document.querySelector('#map');
+  const ctx = map.getContext('2d');
+  ctx.clearRect(0,0,map.width,map.height);
+  ctx.save();
+  ctx.scale(.55,.55);
+  ctx.translate(-45,0);
+  ctx.beginPath();
+  outline.forEach(([x,y],index) => index ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
+  ctx.closePath();
+  ctx.fillStyle = '#494039';
+  ctx.strokeStyle = '#b09a81';
+  ctx.lineWidth = 2;
+  ctx.fill(); ctx.stroke();
+  function dot(x,y,r,color) {
+    ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fillStyle=color; ctx.fill();
+  }
+  exhibits.forEach(({x,y}) => dot(x,y,7,'#ff746d'));
+  Object.values(stations).forEach(({x,y}) => dot(x,y,8,'#8da8ff'));
+  dot(station.x,station.y,10,'#fff0c2');
+  ctx.beginPath();
+  ctx.moveTo(station.x,station.y);
+  ctx.lineTo(station.x+Math.cos(displayedAngle())*22,station.y+Math.sin(displayedAngle())*22);
+  ctx.lineWidth=4; ctx.strokeStyle='#fff0c2'; ctx.stroke();
+  ctx.restore();
+  const active = mapButtons.get(current);
+  mapButtons.forEach(button => button.removeAttribute('aria-current'));
+  active?.setAttribute('aria-current','location');
+}
+
+// La texture couvre le plan du musée à trois texels par unité.
+const floorAtlas=new Image();
+let floorTexture, floorFrame;
+floorAtlas.onload=()=>{
+  const canvas=document.createElement('canvas');
+  canvas.width=floorAtlas.width;
+  canvas.height=floorAtlas.height;
+  const context=canvas.getContext('2d');
+  context.drawImage(floorAtlas,0,0);
+  floorTexture=context.getImageData(0,0,canvas.width,canvas.height);
+  render();
+};
+floorAtlas.src='sol-musee.webp';
+
+function drawFloor(ctx,width,height,horizon,vertical,focal,x,y,dx,dy){
+  const top=Math.max(0,Math.floor(horizon));
+  ctx.fillStyle='#956b4c';
+  ctx.fillRect(0,top,width,height-top);
+  if(!floorTexture || top>=height) return;
+  const cols=width,rows=height-top;
+  if(!floorFrame || floorFrame.width!==cols || floorFrame.height!==rows){
+    floorFrame=ctx.createImageData(cols,rows);
+  }
+  const dst=floorFrame.data,src=floorTexture.data;
+  for(let row=0;row<rows;row++){
+    const depth=33*vertical/Math.max(.5,top+row+.5-horizon);
+    const step=depth/focal;
+    const left=(.5-width/2)*depth/focal;
+    let wx=x+dx*depth-dy*left,wy=y+dy*depth+dx*left;
+    const light=1-.23*Math.min(1,depth/300);
+    for(let col=0;col<cols;col++,wx-=dy*step,wy+=dx*step){
+      const offset=4*(row*cols+col);
+      const tx=Math.max(0,Math.min(floorTexture.width-1,Math.floor(wx*3)));
+      const ty=Math.max(0,Math.min(floorTexture.height-1,Math.floor(wy*3)));
+      const sample=4*(ty*floorTexture.width+tx);
+      dst[offset]=src[sample]*light;
+      dst[offset+1]=src[sample+1]*light;
+      dst[offset+2]=src[sample+2]*light;
+      dst[offset+3]=255;
+    }
+  }
+  ctx.putImageData(floorFrame,0,top);
+}
+
+const vaultStart=75+Math.sqrt(radius*radius-30*30);
+const vaultEnd=440;
+const springHeight=26;
+const vault=createStoneVault(vaultStart,vaultEnd,springHeight);
+const wisteria=new Image();
+wisteria.onload=()=>render();
+wisteria.src='decor/glycine-pixel.png';
+const ivy=new Image();
+ivy.onload=()=>render();
+ivy.src='decor/lierre-corniche.png';
+// Positions mesurées le long du mur depuis le bord gauche de l'ouverture.
+const cornicePlants=[
+  {image:wisteria,start:5,width:22,drop:13}, {image:wisteria,start:32,width:15,drop:9,flip:true},
+  {image:ivy,start:52,width:9,drop:13},
+  {image:wisteria,start:69,width:29,drop:17,flip:true}, {image:wisteria,start:105,width:17,drop:10},
+  {image:ivy,start:126,width:7,drop:10,flip:true},
+  {image:wisteria,start:138,width:25,drop:14}, {image:wisteria,start:167,width:14,drop:8,flip:true},
+  {image:ivy,start:189,width:11,drop:16,flip:true},
+  {image:wisteria,start:206,width:26,drop:16,flip:true}, {image:ivy,start:239,width:6,drop:9},
+  {image:wisteria,start:250,width:21,drop:12}
+];
+const wallFinish=new Image();
+wallFinish.onload=()=>render();
+wallFinish.src='mur-bleu.webp';
+const vineAtlas=new Image();
+vineAtlas.onload=()=>render();
+vineAtlas.src='decor/vigne-pilier.png';
+const columns=vault.ribCenters.flatMap((y,row)=>[245,305].map((x,side)=>{
+  // Une graine par pilier garde le même port de plante à chaque visite.
+  let seed=(row*2+side+1)*2654435761;
+  function random(){
+    seed=(seed+0x6d2b79f5)>>>0;
+    let mixed=Math.imul(seed^(seed>>>15),seed|1);
+    mixed^=mixed+Math.imul(mixed^(mixed>>>7),mixed|61);
+    return ((mixed^(mixed>>>14))>>>0)/4294967296;
+  }
+  const vine=random()<.55 ? {
+    face:(side === 0 ? 0 : Math.PI) + (random() - .5) * .5, hand:random()<.5 ? -1 : 1,
+    bottom:-26, height:31+random()*14
+  } : null;
+  return {x,y,vine};
+})).concat(vault.entranceColumns);
+// Profil toscan : plinthe, tores, fût cannelé, échine et abaque.
+const columnProfile=[
+  [-33,-30.8,4.7,0],[-30.8,-29.4,4.3,1],[-29.4,-28.3,3.8,1],
+  [-28.3,-27,4,1],[-27,-26,3.55,1],[-26,-9,3.25,2],
+  [-9,6,3.17,2],[6,19.5,3.04,2],[19.5,20.4,3.45,1],
+  [20.4,21.3,3.22,1],[21.3,22.4,3.7,1],[22.4,23.5,4.1,1],
+  [23.5,24.5,4.5,1],[24.5,26,4.8,0]
+];
+function paintColumns(ctx,col,horizon,vertical,x,y,vx,vy,wall){
+  const aa=vx*vx+vy*vy;
+  let shaftDepth=wall;
+  const surfaces=[];
+  for(const pillar of columns){
+    const ox=x-pillar.x,oy=y-pillar.y;
+    const dot=-(ox*vx+oy*vy);
+    if(dot<=0)continue;
+    const cross=ox*vy-oy*vx;
+    if(cross*cross>47*aa)continue;
+    for(const [low,high,r,kind] of columnProfile){
+      let t,far,nx,ny;
+      if(kind===0){
+        const nearX=Math.abs(vx)<1e-8?-Infinity:(-Math.sign(vx)*r-ox)/vx;
+        const nearY=Math.abs(vy)<1e-8?-Infinity:(-Math.sign(vy)*r-oy)/vy;
+        t=Math.max(nearX,nearY);
+        far=Math.min(Math.abs(vx)<1e-8?Infinity:nearX+2*r/Math.abs(vx),Math.abs(vy)<1e-8?Infinity:nearY+2*r/Math.abs(vy));
+        if(Math.abs(ox+t*vx)>r+.001 || Math.abs(oy+t*vy)>r+.001)continue;
+        nx=nearX>nearY?-Math.sign(vx):0;ny=nearY>=nearX?-Math.sign(vy):0;
+      }else{
+        const disc=r*r*aa-cross*cross;
+        if(disc<=0)continue;
+        const chord=Math.sqrt(disc);
+        t=(dot-chord)/aa;
+        far=(dot+chord)/aa;
+        nx=(ox+t*vx)/r;ny=(oy+t*vy)/r;
+      }
+      if(t<1||t>=wall)continue;
+      if(kind===2)shaftDepth=Math.min(shaftDepth,t);
+      const flute=kind===2 ? .16*Math.cos(16*Math.atan2(ny,nx)) : 0;
+      const light=(.87-.21*nx-.14*ny+flute)*Math.max(.63,1-t*.0014);
+      const capZ=high<0 ? high : low>0 ? low : 0;
+      if(capZ){
+        const back=Math.min(far,wall);
+        const inner=horizon-capZ*vertical/t,outer=horizon-capZ*vertical/back;
+        surfaces.push({t:back,top:Math.min(inner,outer),bottom:Math.max(inner,outer),light:light*(capZ<0?1.07:.77)});
+      }
+      surfaces.push({t,top:horizon-high*vertical/t,bottom:horizon-low*vertical/t,light});
+      // Une seconde peau cylindrique porte la vigne au-dessus des cannelures.
+      if(kind===2 && pillar.vine && vineAtlas.naturalWidth){
+        const vine=pillar.vine, upper=Math.min(high,vine.bottom+vine.height);
+        const lower=Math.max(low,vine.bottom);
+        if(upper>lower){
+          const shell=r+.25;
+          const depth=(dot-Math.sqrt(shell*shell*aa-cross*cross))/aa;
+          if(depth>1){
+            const angle=Math.atan2(oy+depth*vy,ox+depth*vx);
+            const u=.5+vine.hand*(angle-vine.face)/(2*Math.PI);
+            const scale=vineAtlas.height/vine.height;
+            surfaces.push({t:depth,top:horizon-upper*vertical/depth,
+              bottom:horizon-lower*vertical/depth,texX:Math.floor((u-Math.floor(u))*vineAtlas.width),
+              texY:(vine.bottom+vine.height-upper)*scale,texHeight:(upper-lower)*scale,light});
+          }
+        }
+      }
+    }
+  }
+  surfaces.sort((a,b)=>b.t-a.t);
+  for(const {top,bottom,light,texX,texY,texHeight} of surfaces){
+    if(texX!==undefined){
+      ctx.globalAlpha=Math.min(1,.7+.3*light);
+      ctx.drawImage(vineAtlas,texX,texY,1,texHeight,col,top,2,bottom-top);
+      ctx.globalAlpha=1;
+      continue;
+    }
+    ctx.fillStyle='rgb('+Math.round(supportStone[0]*light)+','+Math.round(supportStone[1]*light)+','+Math.round(supportStone[2]*light)+')';
+    ctx.fillRect(col,top,2,bottom-top+.6);
+  }
+  return shaftDepth;
+}
+
+// Points des barrières de gauche, reproduits en miroir autour du carrefour.
+const leftRopeRuns=[
+  [[138,149],[138,170],[166,170],[166,149]],
+  [[138,291],[138,270],[166,270],[166,291]],
+  [[107,183],[124,183],[124,220],[124,257],[107,257]]
+];
+const rightRopeRuns=leftRopeRuns.map(run=>run.map(([x,y])=>[2*stations.centre.x-x,y]));
+const ropeRuns=[...leftRopeRuns,...rightRopeRuns];
+const barrierParts=[];
+function addCord(length,pointAt){
+  const steps=Math.ceil(length/.24);
+  for(let n=1;n<steps;n++){
+    const t=n/steps;
+    barrierParts.push({...pointAt(t),z:-17-4*t*(1-t)*Math.min(3.8,length*.13),
+      clasp:t*length<1.4||(1-t)*length<1.4});
+  }
+}
+for(const run of ropeRuns){
+  for(const [x,y] of run)barrierParts.push({x,y,post:true});
+  for(let i=1;i<run.length;i++){
+    const [ax,ay]=run[i-1],[bx,by]=run[i];
+    addCord(Math.hypot(bx-ax,by-ay),t=>({x:ax+(bx-ax)*t,y:ay+(by-ay)*t}));
+  }
+}
+const scooter=exhibits.find(exhibit=>exhibit.onFloor);
+const ringRadius=27,ringPosts=10,ringStep=2*Math.PI/ringPosts;
+for(let i=0;i<ringPosts;i++){
+  const start=Math.PI/2+(i+.5)*ringStep;
+  const pointAt=t=>({x:scooter.x+ringRadius*Math.cos(start+t*ringStep),
+    y:scooter.y+ringRadius*Math.sin(start+t*ringStep),ring:true});
+  barrierParts.push({...pointAt(0),post:true});
+  addCord(ringRadius*ringStep,pointAt);
+}
+const barrierCanvas=document.querySelector('#barriers');
+const brassPost=document.createElement('canvas');
+brassPost.width=13;brassPost.height=48;
+{
+  const g=brassPost.getContext('2d');
+  // Profil du pied, de la tige et du pommeau, éclairé depuis la gauche.
+  const bands=[[0,1,3],[1,1,5],[2,4,7],[6,1,5],[7,2,3],[9,2,7],[11,1,5],
+    [12,26,3],[38,2,5],[40,2,7],[42,2,9],[44,3,13],[47,1,9]];
+  const gold=['#60401f','#b77a2d','#ffe092','#d99a3f','#845327'];
+  for(const [y,h,w] of bands){
+    for(let x=0;x<w;x++){
+      const u=x/w;
+      g.fillStyle=gold[u<.12?0:u<.27?1:u<.52?2:u<.75?3:4];
+      g.fillRect((13-w)/2+x,y,1,h);
+    }
+  }
+}
+function drawBarriers(width,height,horizon,focal,vertical,x,y,dx,dy,wallDepth,visible){
+  const w=Math.ceil(width/2),h=Math.ceil(height/2);
+  if(barrierCanvas.width!==w)barrierCanvas.width=w;
+  if(barrierCanvas.height!==h)barrierCanvas.height=h;
+  const front=barrierCanvas.getContext('2d');
+  front.clearRect(0,0,w,h);
+  if(focusProgress===1)return;
+  front.imageSmoothingEnabled=false;
+  front.globalAlpha=1-focusProgress;
+  const parts=[];
+  for(const p of barrierParts){
+    const rx=p.x-x,ry=p.y-y,d=rx*dx+ry*dy;
+    if(d<=2)continue;
+    const sx=(width/2+(-rx*dy+ry*dx)*focal/d)/2;
+    if(sx< -20 || sx>w+20 || wallDepth[Math.max(0,Math.min(w-1,Math.floor(sx)))]<=d)continue;
+    parts.push({p,d,sx});
+  }
+  parts.sort((a,b)=>b.d-a.d);
+  const rear=view.getContext('2d');
+  rear.save();
+  rear.scale(2,2);
+  rear.imageSmoothingEnabled=false;
+  rear.globalAlpha=1-focusProgress;
+  const ringDistance=Math.hypot(scooter.x-x,scooter.y-y);
+  const farBlend=Math.max(0,Math.min(1,(ringDistance-65)/170));
+  const scooterDepth=(scooter.x-x)*dx+(scooter.y-y)*dy;
+  for(const {p,d,sx} of parts){
+    // Le sprite du scooter recouvre naturellement les cordons situés derrière lui.
+    const g=p.ring && d>scooterDepth ? rear : front;
+    const scale=vertical/(2*d);
+    const bottom=horizon/2+33*scale;
+    const sy=horizon/2-(p.z??-15)*scale;
+    // Un retour latéral peut passer derrière un socle dans une vue oblique.
+    if(visible.some(v=>v.onPedestal && v.depth<d &&
+      Math.abs(sx*2-v.screenX)<v.span*.46 && sy*2>horizon+33*vertical/v.depth-v.standHeight*.90 &&
+      sy*2<horizon+33*vertical/v.depth))continue;
+    if(p.post){
+      const size=Math.max(2,Math.round(4.5*scale));
+      g.drawImage(brassPost,Math.round(sx-size/2),Math.round(bottom-18.5*scale),size,Math.max(3,Math.round(18.5*scale)));
+    }else{
+      const r=Math.max(1,Math.round(scale*.55)),cx=Math.round(sx),cy=Math.round(sy);
+      g.fillStyle=p.clasp?'#926127':'#641531';
+      const nearWidth=2*r+1;
+      const thickness=p.ring ? Math.round(nearWidth+(Math.max(1,scale*1.1)-nearWidth)*farBlend) : nearWidth;
+      const edge=Math.floor(thickness/2);
+      g.fillRect(cx-edge,cy-edge,thickness,thickness);
+      if(thickness===1)continue;
+      g.fillStyle=p.clasp?'#fbd47b':'#ad3853';
+      g.fillRect(cx-edge,cy-edge,thickness,Math.max(1,Math.floor(thickness/3)));
+    }
+  }
+  rear.restore();
+  front.globalAlpha=1;
+}
+// Mount each light on the wall behind its display.
+const spotlights=exhibits.map(exhibit=>{
+  let best=Infinity, mount;
+  for(const [a,b] of walls){
+    if(exhibit.onFloor && (a[1]+b[1])/2>22)continue;
+    const vx=b[0]-a[0],vy=b[1]-a[1],length=Math.hypot(vx,vy);
+    const clamp=v=>Math.max(0,Math.min(length,v));
+    const along=((exhibit.x-a[0])*vx+(exhibit.y-a[1])*vy)/length;
+    const distance=Math.hypot(a[0]+vx*clamp(along)/length-exhibit.x,a[1]+vy*clamp(along)/length-exhibit.y);
+    if(distance>=best)continue;
+    best=distance;
+    const t=clamp(along+5)/length;
+    mount={x:a[0]+vx*t,y:a[1]+vy*t};
+  }
+  const inset=2/Math.hypot(exhibit.x-mount.x,exhibit.y-mount.y);
+  return {exhibit,x:mount.x+(exhibit.x-mount.x)*inset,y:mount.y+(exhibit.y-mount.y)*inset};
+});
+const spotBeam=document.createElement('canvas');
+spotBeam.width=96;
+spotBeam.height=128;
+{
+  const brush=spotBeam.getContext('2d');
+  for(let row=0;row<128;row++){
+    const t=row/127, radius=2+45*t;
+    const light=brush.createLinearGradient(48-radius,0,48+radius,0);
+    light.addColorStop(0,'rgba(255,226,169,0)');
+    light.addColorStop(.5,'rgba(255,226,169,'+(.34-.12*t)*Math.min(1,(1-t)*5)+')');
+    light.addColorStop(1,'rgba(255,226,169,0)');
+    brush.fillStyle=light;
+    brush.fillRect(0,row,96,1);
+  }
+}
+function drawSpotlights(ctx,horizon,focal,vertical,x,y,dx,dy,wallDepth){
+  function project(wx,wy,z){
+    const depth=(wx-x)*dx+(wy-y)*dy;
+    return {depth,u:ctx.canvas.width/2+((wy-y)*dx-(wx-x)*dy)*focal/depth,v:horizon-z*vertical/depth};
+  }
+  for(const spot of spotlights){
+    const {exhibit}=spot;
+    const lamp=project(spot.x,spot.y,springHeight-5);
+    const target=project(exhibit.x,exhibit.y,exhibit.onFloor ? -27 : -10);
+    if(Math.min(lamp.depth,target.depth)<4 || target.v<=lamp.v)continue;
+    const radius=(exhibit.onFloor ? 21 : 11)*focal/target.depth, unit=vertical/lamp.depth;
+    const left=Math.max(0,Math.floor(Math.min(lamp.u-4*unit,target.u-radius)/2));
+    const right=Math.min(wallDepth.length,Math.ceil(Math.max(lamp.u+4*unit,target.u+radius)/2));
+    if(left>=right)continue;
+    ctx.save();
+    ctx.beginPath();
+    for(let i=left;i<right;i++){
+      const wall=wallDepth[i];
+      if(wall<=Math.min(lamp.depth,target.depth))continue;
+      let top=lamp.v-4*unit,bottom=target.v;
+      if(wall<Math.max(lamp.depth,target.depth)){
+        const t=(1/wall-1/lamp.depth)/(1/target.depth-1/lamp.depth);
+        const cut=lamp.v+(target.v-lamp.v)*t;
+        if(lamp.depth<target.depth)bottom=cut;
+        else top=cut;
+      }
+      ctx.rect(i*2,top,2,bottom-top);
+    }
+    ctx.clip();
+    ctx.save();
+    ctx.globalCompositeOperation='screen';
+    ctx.imageSmoothingEnabled=true;
+    ctx.transform(radius/48,0,(target.u-lamp.u)/128,(target.v-lamp.v)/128,lamp.u-radius,lamp.v);
+    ctx.drawImage(spotBeam,0,0);
+    ctx.restore();
+    ctx.translate(lamp.u,lamp.v);
+    ctx.scale(unit,unit);
+    ctx.fillStyle='#322d30';ctx.fillRect(-2.4,-3.3,4.8,3.8);
+    ctx.fillStyle='#ad814d';ctx.fillRect(-2.8,-1,5.6,1.3);
+    ctx.fillStyle='#ffe9ae';ctx.fillRect(-1.9,.3,3.8,.85);
+    ctx.restore();
+  }
+}
+function render() {
+  if(preparing)return;
+  const station = stations[current];
+  if(focusedExhibit)camera=focusCamera();
+  const {x,y} = camera ?? station;
+  const angle = displayedAngle();
+  const dx = Math.cos(angle), dy = Math.sin(angle);
+  const width = Math.max(1, room.clientWidth), height = Math.max(1, room.clientHeight);
+  view.width = width;
+  view.height = height;
+  const ctx = view.getContext('2d');
+  ctx.imageSmoothingEnabled=false;
+  const viewScale = 0.8;
+  const focal = width*.55*viewScale, vertical = height*.85*viewScale;
+  const horizon = height*(.46 - (camera?.dip ?? lookDip));
+  const sky = ctx.createLinearGradient(0,0,0,horizon);
+  sky.addColorStop(0,'#2d2521'); sky.addColorStop(1,'#755947');
+  ctx.fillStyle=sky; ctx.fillRect(0,0,width,horizon);
+  if(horizon>0 && floorTexture) vault.draw(ctx,width,height,horizon,vertical,focal,x,y,dx,dy,floorTexture);
+  drawFloor(ctx,width,height,horizon,vertical,focal,x,y,dx,dy);
+  const hit={};
+  let previousFace;
+  const wallDepth=new Float64Array(Math.ceil(width/2));
+  for (let column=0;column<width;column+=2) {
+    const offset=(column-width/2)/focal;
+    const distance=wallDistance(x,y,dx-dy*offset,dy+dx*offset,hit);
+    wallDepth[column/2]=distance;
+    if (!Number.isFinite(distance)) continue;
+    const wallLight=Math.min(1,Math.max(.58,1-distance*.0012)*hit.face.light);
+    const hitX=x+(dx-dy*offset)*distance,hitY=y+(dy+dx*offset)*distance;
+    const top=horizon-springHeight*vertical/distance, bottom=horizon+33*vertical/distance;
+    const along=(hitX-hit.face.ax)*hit.face.sx+(hitY-hit.face.ay)*hit.face.sy;
+    const pattern=(hit.face.offset+along/hit.face.length)/85;
+    const u=1-Math.abs(1-pattern%2);
+    ctx.fillStyle='#29324c';
+    ctx.fillRect(column,top,2,bottom-top);
+    if(wallFinish.naturalWidth){
+      const texel=Math.max(0,Math.min(wallFinish.width-1,Math.floor(u*wallFinish.width)));
+      ctx.drawImage(wallFinish,texel,0,1,wallFinish.height,column,top,2,bottom-top);
+    }
+    if(hit.face.ivy && vault.ivySheet.naturalWidth){
+      const {sprite,start,width,height,drop}=hit.face.ivy;
+      const u=(along/hit.face.length-start)/width;
+      if(u>=0 && u<1){
+        ctx.drawImage(vault.ivySheet,sprite*96+Math.floor(u*96),0,1,64,
+          column,top+drop*vertical/distance,2,height*vertical/distance);
+      }
+    }
+    if(hit.face.arcIndex!==undefined){
+      const arcDistance=hit.face.arcIndex*hit.face.length + along/hit.face.length;
+      const branch=cornicePlants.find(b=>arcDistance>=b.start && arcDistance<b.start+b.width);
+      if(branch && branch.image.naturalWidth){
+        const fraction=(arcDistance-branch.start)/branch.width;
+        const texel=Math.min(branch.image.width-1,Math.floor((branch.flip ? 1-fraction : fraction)*branch.image.width));
+        ctx.drawImage(branch.image,texel,0,1,branch.image.height,column,top,2,branch.drop*vertical/distance);
+      }
+    }
+    ctx.fillStyle='rgba(20,16,24,'+(1-wallLight)+')';
+    ctx.fillRect(column,top,2,bottom-top);    if (previousFace && Math.abs(previousFace.sx*hit.face.sy-previousFace.sy*hit.face.sx) > .25*Math.hypot(previousFace.sx,previousFace.sy)*Math.hypot(hit.face.sx,hit.face.sy)) {
+      ctx.fillStyle='#32271c66';
+      ctx.fillRect(column,top,1,bottom-top);
+    }
+    wallDepth[column/2]=paintColumns(ctx,column,horizon,vertical,x,y,dx-dy*offset,dy+dx*offset,distance);
+    previousFace=hit.face;
+  }
+
+  ctx.fillStyle='rgba(12,13,28,.32)';
+  ctx.fillRect(0,0,width,height);
+  drawSpotlights(ctx,horizon,focal,vertical,x,y,dx,dy,wallDepth);
+  vault.drawFixtures(ctx,horizon,focal,vertical,x,y,dx,dy,wallDepth);
+  const visible = exhibits.flatMap(exhibit => {
+    if(focusedExhibit && exhibit!==focusedExhibit && focusProgress===1)return [];
+    const relativeX=exhibit.x-x, relativeY=exhibit.y-y;
+    const depth=relativeX*dx+relativeY*dy;
+    const lateral=-relativeX*dy+relativeY*dx;
+    if (depth<9) return [];
+    const screenX=width/2+lateral*focal/depth;
+    const nearby=exhibit.station===current;
+    const featured=exhibit.onFloor;
+    const onPedestal=isWingExhibit(exhibit);
+    const standHeight=24*vertical/depth;
+    const span=onPedestal ? standHeight*0.7625 : featured
+      ? Math.min(width*.75,40*vertical/depth*647/640)
+      : Math.max(nearby ? 42 : 1,Math.min(width*.245,height*.33,exhibit.size*focal/depth));
+    const left=screenX-span/2, right=left+span;
+    // Découper la silhouette au bord des murs, même si son centre est caché.
+    let first=-1,last=-1,run=-1;
+    for(let i=Math.max(0,Math.floor(left/2));i<Math.min(wallDepth.length,Math.ceil(right/2));i++){
+      if(wallDepth[i]<=depth){run=-1;continue;}
+      if(run<0) run=i;
+      if(first<0 || i-run>last-first){first=run;last=i;}
+    }
+    if(first<0) return [];
+    return [{exhibit,depth,screenX,nearby,featured,onPedestal,standHeight,span,
+      clipLeft:Math.max(0,first*2-left),clipRight:Math.max(0,right-(last+1)*2)}];
+  }).sort((a,b)=>b.depth-a.depth);
+
+  drawBarriers(width,height,horizon,focal,vertical,x,y,dx,dy,wallDepth,visible);
+  const displayed=new Set(visible.map(item=>item.exhibit));
+  for(const [exhibit,frame] of modelFrames){
+    if(!displayed.has(exhibit) && !frame.hidden){
+      frame.hidden=true;
+      frame.style.left='-1000px';
+    }
+  }
+  objects.replaceChildren(...visible.map(({exhibit,depth,screenX,nearby,featured,onPedestal,standHeight,span,clipLeft,clipRight}) => {
+
+    const button=document.createElement('button');
+    button.type='button';
+    button.className='exhibit';
+    if(focusedExhibit){
+      button.disabled=true;
+      if(exhibit!==focusedExhibit)button.style.opacity=1-focusProgress;
+    }else if(onPedestal && !nearby){
+      button.disabled=true;
+      button.style.cursor='default';
+    }
+    button.style.left=screenX+'px';
+    // Le pneu arrière touche le sol à 83 % de la hauteur du sprite.
+    // Son point de contact se trouve un peu derrière le centre du scooter.
+    const footY=onPedestal ? horizon+33*vertical/depth : featured
+      ? horizon+33*vertical/(depth+7)+.17*span*640/647
+      : Math.min(height-50,horizon+22*vertical/depth);
+    button.style.top=footY+'px';
+    if (clipLeft || clipRight) button.style.clipPath='inset('+(onPedestal ? '-100% ' : '0 ')+clipRight+'px '+(featured ? '-5%' : '0')+' '+clipLeft+'px)';
+    if (!nearby) button.classList.add('distant');
+    button.style.width=span+'px';
+    button.style.setProperty('--art-height',span*(featured ? .72:.90)+'px');
+    button.setAttribute('aria-label','Examiner '+exhibit.title);
+    button.innerHTML='<canvas width="360" height="270" aria-hidden="true"></canvas><span class="plinth"><span class="chip" aria-hidden="true">+</span></span>';
+    if (onPedestal) {
+      button.classList.add('on-pedestal');
+      button.querySelector('.plinth').remove();
+      button.style.setProperty('--stand-height',standHeight+'px');
+      button.style.setProperty('--item-width',Math.min(.88,exhibit.size/22)*span+'px');
+      button.style.setProperty('--item-height',exhibit.size/22*span+'px');
+    }
+    if (exhibit.onFloor) {
+      button.classList.add('on-floor');
+      button.querySelector('.plinth').remove();
+    }
+    const artCanvas=button.querySelector('canvas');
+    if(exhibit.viewer && !unavailableModels.has(exhibit)){
+      const frame=frameFor(exhibit);
+      const side=span*1.14, scale=side/384;
+      frame.hidden=false;
+      const leftClip=clipLeft ? (clipLeft+(side-span)/2)/scale : 0;
+      const rightClip=clipRight ? (clipRight+(side-span)/2)/scale : 0;
+      Object.assign(frame.style,{
+        left:(screenX-side/2)+'px',top:(footY-.895*standHeight-side)+'px',
+        transform:'scale('+scale+')',opacity:button.style.opacity || '1',
+        clipPath:'inset(0 '+rightClip+'px 0 '+leftClip+'px)'
+      });
+      // Keep the full model clickable while the iframe passes pointer input through.
+      artCanvas.remove();
+      const hit=document.createElement('span');
+      hit.style.cssText='position:absolute;left:50%;bottom:89.5%;transform:translateX(-50%);width:'+side+'px;height:'+side+'px';
+      button.append(hit);
+    }else if (exhibit.image) {
+      if(!exhibit.sprite){
+        exhibit.sprite=new Image();
+        exhibit.sprite.alt='';
+        exhibit.sprite.src=exhibit.image;
+      }
+      artCanvas.replaceWith(exhibit.sprite);
+    } else {
+      draw(artCanvas,exhibit.art);
+    }
+    button.addEventListener('click',()=>inspect(exhibit,button));
+    return button;
+  }));
+  for (const id of station.exits) {
+    const next = stations[id];
+    const rx=next.x-x, ry=next.y-y;
+    if (camera) continue;
+    const depth=rx*dx+ry*dy;
+    if (depth<=0) continue;
+    const screenX=width/2+(-rx*dy+ry*dx)*focal/depth;
+    if (screenX<40 || screenX>width-40) continue;
+    const base=document.createElement('button');
+    base.type='button';
+    base.className='floor-point';
+    const discWidth=16*focal/depth;
+    base.style.setProperty('--disc-width',discWidth+'px');
+    base.style.setProperty('--disc-height',discWidth*Math.min(.55,33*vertical/(depth*focal))+'px');
+    base.setAttribute('aria-label','Rejoindre '+next.label);
+    base.style.left=screenX+'px';
+    base.style.top=(horizon+33*vertical/depth)+'px';
+    base.onclick=()=>followMap(id);
+    objects.append(base);
+  }
+  document.querySelector('#position').textContent=station.label+' · '+labels[heading];
+  renderMap(station);
+}
+
+function stopTurn() {
+  cancelAnimationFrame(turnFrame);
+  turnAngle = null;
+  lookDip = 0;
+}
+function look(input) {
+  const direction = nextLook(input);
+  if (focusedExhibit || walking || heading===direction || detail.open) return;
+  const from = displayedAngle();
+  const initialDip = lookDip;
+  const exitTransition = input==='back';
+  stopTurn();
+  heading = direction;
+  const difference = viewAngle()-from;
+  let arc = Math.atan2(Math.sin(difference),Math.cos(difference));
+  // Garder le sens demandé également quand plusieurs quarts de tour s'enchaînent.
+  if (input==='right' && arc<-.001) arc+=2*Math.PI;
+  if (input==='left' && arc>.001) arc-=2*Math.PI;
+  if (motion.matches || (Math.abs(arc)<.001 && initialDip===0)) {
+    render();
+    return;
+  }
+  const start = performance.now();
+  const throughFloor = exitTransition && Math.abs(arc)>3*Math.PI/4;
+  const duration = throughFloor ? 760 : (exitTransition ? 420 : 240 + 160*Math.abs(arc)/Math.PI);
+  turnAngle = from;
+  function frame(now) {
+    const t = Math.min(1,(now-start)/duration);
+    const eased = t*t*(3-2*t);
+    if (t===1 || motion.matches) {
+      turnAngle = null;
+      lookDip = 0;
+    } else if (throughFloor) {
+      const phase = t<.5 ? t*2 : (1-t)*2;
+      const plunge = phase*phase*(3-2*phase);
+      lookDip = 2.2*plunge + (t<.5 ? initialDip*(1-plunge) : 0);
+      // La rotation principale se produit lorsque le sol remplit la vue.
+      const middle = Math.max(0,Math.min(1,(t-.40)/.20));
+      const pivot = middle*middle*(3-2*middle);
+      turnAngle = from+arc*(.10*eased+.90*pivot);
+    } else {
+      const sideDip = exitTransition ? .10*Math.sin(Math.PI*t)**2 : 0;
+      lookDip = initialDip*(1-eased)+sideDip;
+      turnAngle = from+arc*eased;
+    }
+    render();
+    if (turnAngle !== null) turnFrame=requestAnimationFrame(frame);
+  }
+  turnFrame=requestAnimationFrame(frame);
+}
+async function visit(id) {
+  const from=stations[current], to=stations[id];
+  const dx=to.x-from.x, dy=to.y-from.y;
+  stopTurn();
+  if (!motion.matches) {
+    const length = Math.hypot(dx,dy);
+    const angle = Math.atan2(dy,dx);
+    const started = performance.now();
+    await new Promise(resolve => {
+      function frame(now) {
+        const t = Math.min(1,(now-started)/850);
+        const progress = t*t*(3-2*t);
+        const envelope = Math.sin(Math.PI*t)**2;
+        const sway = .65*Math.sin(4*Math.PI*t)*envelope;
+        camera = {
+          x:from.x+dx*progress-dy/length*sway,
+          y:from.y+dy*progress+dx/length*sway,
+          angle,
+          dip:envelope*(.24+.013*Math.sin(8*Math.PI*t))
+        };
+        render();
+        if (t<1 && !motion.matches) requestAnimationFrame(frame);
+        else resolve();
+      }
+      requestAnimationFrame(frame);
+    });
+    camera = null;
+  }
+
+  current=id;
+  const travelAngle = Math.atan2(dy,dx);
+  const alignment = pan => Math.cos(viewAngle(pan)-travelAngle);
+  heading = Object.keys(headings).reduce((best,pan) =>
+    alignment(pan)>alignment(best) ? pan : best
+  );
+  render();
+  renderExits();
+}
+function renderExits() {
+  directions.replaceChildren(...stations[current].exits.map(id => {
+    const button=document.createElement('button');
+    button.type='button';
+    button.textContent=stations[id].label;
+    button.addEventListener('click',()=>{
+      followMap(id);
+      directions.querySelector('button').focus();
+    });
+    return button;
+  }));
+}
+function isWingExhibit(exhibit){
+  return exhibit.station==='gauche' || exhibit.station==='droite';
+}
+function inspect(exhibit,button) {
+  if (walking) return;
+  if(isWingExhibit(exhibit)){
+    if(current!==exhibit.station || focusedExhibit)return;
+    focusStartAngle=displayedAngle();
+    stopTurn();
+    focusedExhibit=exhibit;
+
+    closeFocus.hidden=false;
+    stage.classList.add('is-focused');
+    closeFocus.focus({preventScroll:true});
+    animateFocus(1);
+    return;
+  }
+  inspected=button;
+  document.querySelector('#name').textContent=exhibit.title;
+  document.querySelector('#description').textContent=exhibit.description;
+  const zoom=document.querySelector('#zoom');
+  const photo=document.querySelector('#zoom-image');
+  photo.hidden=!exhibit.image;
+  zoom.hidden=Boolean(exhibit.image);
+  if (exhibit.image) photo.src=exhibit.image;
+  else draw(zoom,exhibit.art);
+  const artwork=exhibit.image ? photo : zoom;
+  detail.showModal();
+  if (!motion.matches) artwork.animate([{transform:'scale(.42)',opacity:.2},{transform:'scale(1)',opacity:1}],{duration:340,easing:'ease-out'});
+}
+
+function nextLook(input) {
+  const step = input==='back' ? 2 : input==='right' ? 1 : -1;
+  return panOrder[(panOrder.indexOf(heading)+step+panOrder.length)%panOrder.length];
+}
+
+let hoveredInput=null;
+let hoverHandledClick=false;
+let hoverStarted=0;
+stage.addEventListener('pointermove',event => {
+  if (event.pointerType!=='mouse') return;
+  const control=event.target.closest('[data-look]');
+  let input=control?.dataset.look ?? null;
+  if (!event.target.closest('button')) {
+    const rect=stage.getBoundingClientRect();
+    const x=event.clientX-rect.left, y=event.clientY-rect.top;
+    if (y>rect.height-18) input='back';
+    else if (x<18) input='left';
+    else if (x>rect.width-18) input='right';
+  }
+  if (input===hoveredInput) return;
+  hoveredInput=input;
+  hoverHandledClick=Boolean(input);
+  hoverStarted=performance.now();
+  if (input) look(input);
+});
+stage.addEventListener('pointerleave',()=>{hoveredInput=null;hoverHandledClick=false;});
+document.querySelectorAll('[data-look]').forEach(button => button.addEventListener('click',event=>{
+  const input=button.dataset.look;
+  if (event.detail && hoveredInput===input && hoverHandledClick && performance.now()-hoverStarted<350) {
+    hoverHandledClick=false;
+    return;
+  }
+  look(input);
+}));
+document.querySelector('#close').addEventListener('click',()=>detail.close());
+detail.addEventListener('close',()=>inspected?.focus());
+function routeTo(destination) {
+  const paths = [[current]];
+  const seen = new Set([current]);
+  for (const path of paths) {
+    const last = path[path.length-1];
+    if (last===destination) return path.slice(1);
+    for (const next of stations[last].exits) {
+      if (seen.has(next)) continue;
+      seen.add(next);
+      paths.push([...path,next]);
+    }
+  }
+  return [];
+}
+
+async function followMap(target) {
+  if(focusedExhibit){endFocus();render();}
+  destination = target;
+  if (walking) return;
+  walking = true;
+  try {
+    while (current !== destination) {
+      const [next] = routeTo(destination);
+      if (!next) break;
+      await visit(next);
+    }
+  } finally {
+    walking = false;
+    camera = null;
+  }
+}
+const map = document.querySelector('#map');
+const mapPoints = document.querySelector('#map-points');
+for (const [id,station] of Object.entries(stations)) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'map-point';
+  button.style.left = ((station.x-45)*.55/map.width*100)+'%';
+  button.style.top = (station.y*.55/map.height*100)+'%';
+  button.setAttribute('aria-label','Aller à '+station.label);
+  button.title = station.label;
+  button.addEventListener('click',()=>followMap(id));
+  mapButtons.set(id,button);
+  mapPoints.append(button);
+}
+renderExits();
+render();
+new ResizeObserver(render).observe(room);
+prepareVisit();</script>
+</body>
+</html>
